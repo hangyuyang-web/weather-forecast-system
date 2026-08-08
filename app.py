@@ -1,3 +1,7 @@
+import os
+os.environ["TF_NUM_INTRAOP_THREADS"] = "1"
+os.environ["TF_NUM_INTEROP_THREADS"] = "1"
+os.environ["OMP_NUM_THREADS"] = "1"
 from flask import Flask, render_template, jsonify, request, session
 import pandas as pd
 import numpy as np
@@ -29,6 +33,9 @@ lstm_model = Sequential([
     Reshape((FORECAST, NUM_TARGETS))
 ])
 lstm_model.load_weights(f"{MODEL_DIR}/lstm_weights_v3.weights.h5")
+_dummy_input = np.zeros((1, WINDOW, len(FEATURES)), dtype=np.float32)
+lstm_model.predict(_dummy_input, verbose=0)
+print("Model warmed up successfully")
 
 scaler = joblib.load(f"{MODEL_DIR}/scaler_v3.pkl")
 rf_model = joblib.load(f"{MODEL_DIR}/rf_model_v3.pkl")
@@ -351,6 +358,6 @@ def api_comparison():
         "predicted_precip": comparison_data["predicted_precipitation_total"].tolist()
     })
 
-
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    port = int(os.environ.get("PORT", 5000))
+    app.run(host="0.0.0.0", port=port, debug=False)
