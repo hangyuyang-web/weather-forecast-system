@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+{% block title %}Historical Analysis{% endblock %}
+{% block content %}
+<h2 class="mb-4">Historical Analysis</h2>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Predicted vs Actual Temperature</h5>
+        <p class="text-muted small">Comparison of LSTM 1-day-ahead forecasts against actual recorded temperature on the test set.</p>
+        <div id="comparison-chart"></div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Predicted vs Actual Precipitation</h5>
+        <p class="text-muted small">Comparison of LSTM 1-day-ahead precipitation forecasts against actual recorded values.</p>
+        <div id="comparison-precip-chart"></div>
+    </div>
+</div>
+
+<div class="card mb-4">
+    <div class="card-body">
+        <h5 class="card-title">Temperature Trend (Last 90 Days)</h5>
+        <div id="temp-trend-chart"></div>
+    </div>
+</div>
+
+<div class="row">
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Humidity Trend</h5>
+                <div id="humidity-chart"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card mb-4">
+            <div class="card-body">
+                <h5 class="card-title">Precipitation Trend</h5>
+                <div id="precip-chart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Model Comparison Summary</h5>
+        <table class="table table-bordered" id="model-summary-table">
+            <thead>
+                <tr><th>Model</th><th>RMSE</th><th>MAE</th><th>MAPE</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+fetch('/api/comparison')
+    .then(res => res.json())
+    .then(data => {
+        Plotly.newPlot('comparison-chart', [
+            {
+                x: data.dates, y: data.actual_temp,
+                type: 'scatter', mode: 'lines', name: 'Actual',
+                line: { color: '#2c5c2c', width: 2 }
+            },
+            {
+                x: data.dates, y: data.predicted_temp,
+                type: 'scatter', mode: 'lines', name: 'Predicted (LSTM)',
+                line: { color: '#c98a1e', width: 2, dash: 'dot' }
+            }
+        ], {
+            xaxis: { title: 'Date' }, yaxis: { title: 'Temperature (°C)' },
+            margin: { t: 20 }, plot_bgcolor: '#fafdf9', paper_bgcolor: '#fafdf9',
+            legend: { orientation: 'h', y: -0.2 }
+        });
+
+        Plotly.newPlot('comparison-precip-chart', [
+            {
+                x: data.dates, y: data.actual_precip,
+                type: 'scatter', mode: 'lines', name: 'Actual',
+                line: { color: '#2c5c2c', width: 2 }
+            },
+            {
+                x: data.dates, y: data.predicted_precip,
+                type: 'scatter', mode: 'lines', name: 'Predicted (LSTM)',
+                line: { color: '#c98a1e', width: 2, dash: 'dot' }
+            }
+        ], {
+            xaxis: { title: 'Date' }, yaxis: { title: 'Precipitation (mm)' },
+            margin: { t: 20 }, plot_bgcolor: '#fafdf9', paper_bgcolor: '#fafdf9',
+            legend: { orientation: 'h', y: -0.2 }
+        });
+    });
+
+fetch('/api/history')
+    .then(res => res.json())
+    .then(data => {
+        Plotly.newPlot('temp-trend-chart', [{
+            x: data.dates, y: data.temperature,
+            type: 'scatter', mode: 'lines',
+            line: { color: '#2c5c2c', width: 2 },
+            fill: 'tozeroy', fillcolor: 'rgba(62,125,62,0.08)'
+        }], {
+            xaxis: { title: 'Date' }, yaxis: { title: '°C' },
+            margin: { t: 20 }, plot_bgcolor: '#fafdf9', paper_bgcolor: '#fafdf9'
+        });
+
+        Plotly.newPlot('humidity-chart', [{
+            x: data.dates, y: data.humidity,
+            type: 'scatter', mode: 'lines',
+            line: { color: '#3e8e4f', width: 2 }
+        }], {
+            xaxis: { title: 'Date' }, yaxis: { title: '%' },
+            margin: { t: 20 }, plot_bgcolor: '#fafdf9', paper_bgcolor: '#fafdf9'
+        });
+
+        Plotly.newPlot('precip-chart', [{
+            x: data.dates, y: data.precipitation_total,
+            type: 'bar',
+            marker: { color: '#6fa86f' }
+        }], {
+            xaxis: { title: 'Date' }, yaxis: { title: 'mm' },
+            margin: { t: 20 }, plot_bgcolor: '#fafdf9', paper_bgcolor: '#fafdf9'
+        });
+    });
+
+fetch('/api/metrics')
+    .then(res => res.json())
+    .then(data => {
+        const tbody = document.querySelector('#model-summary-table tbody');
+        tbody.innerHTML = '';
+        tbody.innerHTML += `<tr><td>ARIMA</td><td>${data.ARIMA.RMSE}</td><td>${data.ARIMA.MAE}</td><td>${data.ARIMA.MAPE}%</td></tr>`;
+        tbody.innerHTML += `<tr><td>Random Forest</td><td>${data["Random Forest"].RMSE}</td><td>${data["Random Forest"].MAE}</td><td>${data["Random Forest"].MAPE}%</td></tr>`;
+        tbody.innerHTML += `<tr><td>LSTM (Temperature)</td><td>${data.LSTM.temperature.RMSE}</td><td>${data.LSTM.temperature.MAE}</td><td>${data.LSTM.temperature.MAPE}%</td></tr>`;
+        tbody.innerHTML += `<tr><td>LSTM (Precipitation)</td><td>${data.LSTM.precipitation.RMSE}</td><td>${data.LSTM.precipitation.MAE}</td><td>${data.LSTM.precipitation.MAPE}%</td></tr>`;
+    });
+</script>
+{% endblock %}

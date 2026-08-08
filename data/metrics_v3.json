@@ -1,0 +1,34 @@
+{
+  "ARIMA": {
+    "RMSE": 1.5299,
+    "MAE": 1.2792,
+    "MAPE": 4.52
+  },
+  "Random Forest": {
+    "RMSE": 0.7452,
+    "MAE": 0.542,
+    "MAPE": 1.97
+  },
+  "LSTM": {
+    "temperature_avg": {
+      "RMSE": 0.7942,
+      "MAE": 0.6156,
+      "MAPE": 2.22
+    },
+    "temperature_max": {
+      "RMSE": 1.2465,
+      "MAE": 0.9906,
+      "MAPE": 2.98
+    },
+    "temperature_min": {
+      "RMSE": 0.5629,
+      "MAE": 0.4427,
+      "MAPE": 1.87
+    },
+    "precipitation": {
+      "RMSE": 8.9147,
+      "MAE": 6.3174,
+      "MAPE": 82.55
+    }
+  }
+}

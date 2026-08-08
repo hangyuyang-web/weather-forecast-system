@@ -1,0 +1,338 @@
+/* ============================================
+   GLOBAL DESIGN SYSTEM
+   Agricultural Weather Forecasting System
+   ============================================ */
+
+:root {
+    --primary-dark: #1e3a1e;
+    --primary: #2e5e2e;
+    --primary-mid: #4a7c4a;
+    --primary-light: #f0f5ee;
+    --primary-border: #c8d8c8;
+    --accent-teal: #2a7c6a;
+    --accent-amber: #b87c2a;
+    --accent-gray: #6a8a8a;
+    --text-dark: #1e3a1e;
+    --text-mid: #2a3a2a;
+    --text-muted: #6a8a6a;
+    --text-hint: #8aaa8a;
+    --danger: #c0392b;
+    --warning-bg: #fef6e8;
+    --warning-border: #f0d890;
+    --warning-text: #8a5a00;
+    --success-bg: #eaf5ea;
+    --success-border: #c0e0c0;
+    --success-text: #1e6a1e;
+    --alert-bg: #fde0e0;
+    --alert-border: #f0b0b0;
+    --alert-text: #8a1e1e;
+    --card-radius: 12px;
+    --page-bg: #f4f7f0;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    background-color: var(--page-bg);
+    font-family: 'Segoe UI', Arial, sans-serif;
+    color: var(--text-mid);
+    font-size: 14px;
+}
+
+/* ── Navbar ─────────────────────────────────── */
+.navbar {
+    background-color: var(--primary-dark) !important;
+    border-bottom: 3px solid var(--primary-mid);
+    padding: 0 2rem;
+    height: 56px;
+}
+
+.navbar-brand {
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.2px;
+    color: #fff !important;
+}
+
+.navbar-brand::before { content: "🌾 "; }
+
+.navbar-nav .nav-link {
+    color: rgba(255,255,255,0.75) !important;
+    font-size: 14px;
+    font-weight: 400;
+    padding: 8px 16px !important;
+    border-radius: 7px;
+    transition: background-color 0.15s ease;
+}
+
+.navbar-nav .nav-link:hover,
+.navbar-nav .nav-link.active {
+    background-color: var(--primary-mid);
+    color: #fff !important;
+}
+
+/* ── Page headings ──────────────────────────── */
+h2 {
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 4px;
+}
+
+.page-subtitle {
+    font-size: 13px;
+    color: var(--text-hint);
+    margin-bottom: 1.25rem;
+}
+
+.section-label {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 0.75rem;
+}
+
+.section-label::before {
+    content: '';
+    display: inline-block;
+    width: 3px; height: 13px;
+    background: var(--primary-mid);
+    border-radius: 2px;
+}
+
+/* ── Cards ──────────────────────────────────── */
+.card {
+    background: #fff;
+    border: 1px solid var(--primary-border) !important;
+    border-radius: var(--card-radius) !important;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
+    margin-bottom: 1.25rem;
+}
+
+.card-body { padding: 1.25rem 1.5rem; }
+
+/* Metric cards — solid colored background */
+.card.bg-info {
+    background: linear-gradient(135deg, #2e5e2e, #4a7c4a) !important;
+    border: none !important;
+    color: #fff !important;
+}
+.card.bg-success {
+    background: linear-gradient(135deg, #1e6a5a, #2a7c6a) !important;
+    border: none !important;
+    color: #fff !important;
+}
+.card.bg-warning {
+    background: linear-gradient(135deg, #a06820, #c98a2a) !important;
+    border: none !important;
+    color: #fff !important;
+}
+.card.bg-secondary {
+    background: linear-gradient(135deg, #4a5a5a, #6a8a8a) !important;
+    border: none !important;
+    color: #fff !important;
+}
+
+.card.bg-info h6,
+.card.bg-success h6,
+.card.bg-warning h6,
+.card.bg-secondary h6 {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: rgba(255,255,255,0.8);
+    margin-bottom: 8px;
+    font-weight: 500;
+}
+
+.card.bg-info h3,
+.card.bg-success h3,
+.card.bg-warning h3,
+.card.bg-secondary h3 {
+    font-size: 26px;
+    font-weight: 600;
+    color: #fff;
+    margin: 0;
+}
+
+/* ── Simulator bar ──────────────────────────── */
+.simulator-card {
+    background: #fff;
+    border: 1px solid var(--primary-border);
+    border-radius: var(--card-radius);
+    padding: 14px 20px;
+    margin-bottom: 1.25rem;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-wrap: wrap;
+}
+
+.simulator-card label {
+    font-size: 13px;
+    color: var(--text-muted);
+    white-space: nowrap;
+    margin: 0;
+}
+
+.simulator-card .form-control {
+    background: var(--page-bg);
+    border: 1px solid var(--primary-border);
+    border-radius: 8px;
+    padding: 7px 12px;
+    font-size: 14px;
+    color: var(--text-dark);
+    height: 38px;
+}
+
+.simulator-card .btn-success,
+.btn-success {
+    background: var(--primary) !important;
+    border: none !important;
+    border-radius: 8px !important;
+    padding: 7px 18px !important;
+    font-size: 14px !important;
+    font-weight: 500 !important;
+    color: #fff !important;
+}
+
+.simulator-card .btn-success:hover,
+.btn-success:hover {
+    background: var(--primary-dark) !important;
+}
+
+/* ── Tables ─────────────────────────────────── */
+.table {
+    margin-bottom: 0;
+    font-size: 13px;
+}
+
+.table thead th {
+    background-color: var(--primary-light);
+    color: var(--primary-mid);
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    border-bottom: 1px solid var(--primary-border) !important;
+    padding: 10px 16px;
+}
+
+.table td {
+    padding: 10px 16px;
+    border-color: #e8f0e8 !important;
+    color: var(--text-mid);
+    vertical-align: middle;
+}
+
+.table tbody tr:hover { background-color: #f8fbf6; }
+
+/* ── Badges ─────────────────────────────────── */
+.badge.bg-success {
+    background-color: var(--success-bg) !important;
+    color: var(--success-text) !important;
+    border: 1px solid var(--success-border);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.badge.bg-warning {
+    background-color: var(--warning-bg) !important;
+    color: var(--warning-text) !important;
+    border: 1px solid var(--warning-border);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+.badge.bg-danger {
+    background-color: var(--alert-bg) !important;
+    color: var(--alert-text) !important;
+    border: 1px solid var(--alert-border);
+    font-weight: 600;
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: 20px;
+}
+
+/* ── Alert page cards ───────────────────────── */
+.alert-card {
+    border-left: 5px solid var(--primary-border) !important;
+    transition: border-left-color 0.2s ease;
+}
+
+.alert-card.border-normal  { border-left-color: var(--primary-mid) !important; }
+.alert-card.border-warning { border-left-color: var(--accent-amber) !important; }
+.alert-card.border-alert   { border-left-color: var(--danger) !important; }
+
+.value-normal { color: var(--text-dark); font-weight: 600; font-size: 20px; }
+.value-danger { color: var(--danger); font-weight: 600; font-size: 20px; }
+
+.advisory-box {
+    padding: 10px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    line-height: 1.5;
+}
+
+.advisory-normal  { background: var(--success-bg); color: var(--success-text); border: 1px solid var(--success-border); }
+.advisory-warning { background: var(--warning-bg); color: var(--warning-text); border: 1px solid var(--warning-border); }
+.advisory-alert   { background: var(--alert-bg);   color: var(--alert-text);   border: 1px solid var(--alert-border); }
+
+/* ── Form controls ──────────────────────────── */
+.form-select {
+    border: 1px solid var(--primary-border) !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    color: var(--text-dark) !important;
+    background-color: #fff !important;
+    padding: 7px 36px 7px 12px !important;
+    height: 38px;
+}
+
+.form-control-sm {
+    font-size: 13px !important;
+    height: 36px;
+    border-radius: 8px !important;
+    border: 1px solid var(--primary-border) !important;
+}
+
+/* ── Card titles ────────────────────────────── */
+h5.card-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 12px;
+}
+
+h6.card-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--primary-dark);
+    margin-bottom: 8px;
+}
+
+/* ── Upload banner ──────────────────────────── */
+#upload-banner {
+    border-left: 5px solid var(--primary-mid) !important;
+    background: var(--success-bg);
+}
+
+#upload-banner .card-body {
+    padding: 10px 16px;
+}
+
+/* ── Container spacing ──────────────────────── */
+.container.mt-4 { margin-top: 1.75rem !important; }
+
+/* ── Plotly chart background ────────────────── */
+.js-plotly-plot .plotly { border-radius: 8px; }

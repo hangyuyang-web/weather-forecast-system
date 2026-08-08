@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+
+<h2>7-Day Weather Forecast</h2>
+<p class="page-subtitle" id="page-subtitle">Simulated from {{ initial_date }} — using 30 days of historical data before the selected date</p>
+
+<!-- Upload banner (shown when uploaded forecast is active) -->
+<div id="upload-banner" style="display:none;" class="card mb-3" style="border-left:4px solid #2e5e2e;">
+    <div class="card-body" style="padding:10px 16px;display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;color:#1e3a1e;">
+             <strong>Showing forecast from uploaded CSV</strong> — input range: <span id="banner-date-range">--</span>
+        </span>
+        <button id="clear-upload-btn" class="btn btn-sm" style="background:#f0f5ee;border:0.5px solid #c8d8c8;font-size:11px;color:#6a8a6a;">✕ Clear upload</button>
+    </div>
+</div>
+
+<!-- Historical Time Simulator -->
+<div class="simulator-card" id="simulator-section">
+    <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">choose date </span>
+    <input type="date" id="date-picker" class="form-control" style="width:auto;">
+    <button id="run-simulation" class="btn btn-success btn-sm">Run Forecast</button>
+    <span class="text-muted small" id="date-range-info" style="margin-left:auto;font-size:11px;"></span>
+</div>
+
+<!-- CSV Upload -->
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="card-title mb-1">📂 Upload New Weather Data for Forecast</h6>
+        <p class="text-muted small mb-3">Upload a CSV file with at least 30 days of recent weather data. Visual Crossing format is automatically supported — unit conversion is handled automatically.</p>
+        <div class="row align-items-center g-2">
+            <div class="col-auto">
+                <input type="file" id="csv-upload" accept=".csv" class="form-control form-control-sm" style="width:auto;">
+            </div>
+            <div class="col-auto">
+                <button id="upload-btn" class="btn btn-success btn-sm">Run Forecast from CSV</button>
+            </div>
+            <div class="col-auto">
+                <span id="upload-status" class="text-muted small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Metric cards -->
+<div class="row mb-3">
+    <div class="col-md-3">
+        <div class="card bg-info text-white">
+            <div class="card-body">
+                <h6 class="card-title">Current Temperature</h6>
+                <h3 id="current-temp">--</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-success text-white">
+            <div class="card-body">
+                <h6 class="card-title">Current Humidity</h6>
+                <h3 id="current-humidity">--</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-warning text-white">
+            <div class="card-body">
+                <h6 class="card-title">Wind Speed</h6>
+                <h3 id="current-wind">--</h3>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card bg-secondary text-white">
+            <div class="card-body">
+                <h6 class="card-title">Model Accuracy (MAPE)</h6>
+                <h3 id="model-mape">--</h3>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts -->
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Temperature Forecast — next 7 days from <span id="forecast-start-label">--</span></h5>
+                <div id="forecast-chart"></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-body">
+                <h5 class="card-title">Precipitation Forecast — next 7 days</h5>
+                <div id="precip-forecast-chart"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Model comparison table -->
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title">Model Performance Comparison</h5>
+        <table class="table table-bordered" id="metrics-table">
+            <thead>
+                <tr><th>Model</th><th>RMSE</th><th>MAE</th><th>MAPE</th></tr>
+            </thead>
+            <tbody></tbody>
+        </table>
+    </div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const MIN_DATE = "{{ min_date }}";
+const MAX_DATE = "{{ max_date }}";
+const INITIAL_DATE = "{{ initial_date }}";
+
+const datePicker = document.getElementById('date-picker');
+datePicker.min = MIN_DATE;
+datePicker.max = MAX_DATE;
+datePicker.value = INITIAL_DATE;
+document.getElementById('date-range-info').innerText = `Available: ${MIN_DATE} to ${MAX_DATE}`;
+
+const plotLayout = {
+    margin: { t: 10, r: 10, b: 40, l: 40 },
+    plot_bgcolor: '#f4f7f0',
+    paper_bgcolor: '#fff',
+    font: { size: 11, color: '#6a8a6a' },
+    xaxis: { gridcolor: '#e8f0e8', linecolor: '#c8d8c8' },
+    yaxis: { gridcolor: '#e8f0e8', linecolor: '#c8d8c8' }
+};
+
+function renderForecastCharts(data) {
+    document.getElementById('current-temp').innerText = data.temperature[0] + '°C';
+    document.getElementById('forecast-start-label').innerText = data.dates[0];
+
+    Plotly.newPlot('forecast-chart', [{
+        x: data.dates, y: data.temperature,
+        type: 'scatter', mode: 'lines+markers',
+        line: { color: '#2e5e2e', width: 2.5 },
+        marker: { size: 6, color: '#2e5e2e' },
+        hovertemplate: '%{x}<br>%{y}°C<extra></extra>'
+    }], { ...plotLayout, yaxis: { ...plotLayout.yaxis, title: { text: '°C', font: { size: 11 } } } });
+
+    Plotly.newPlot('precip-forecast-chart', [{
+        x: data.dates, y: data.precipitation,
+        type: 'bar',
+        marker: { color: '#4a7c4a', opacity: 0.85 },
+        hovertemplate: '%{x}<br>%{y}mm<extra></extra>'
+    }], { ...plotLayout, yaxis: { ...plotLayout.yaxis, title: { text: 'mm', font: { size: 11 } } } });
+}
+
+function showUploadBanner(dateRange) {
+    document.getElementById('upload-banner').style.display = 'block';
+    document.getElementById('banner-date-range').innerText = dateRange;
+    document.getElementById('page-subtitle').innerText = 'Showing forecast based on uploaded CSV data';
+    document.getElementById('nav-alerts').href = '/alerts?source=upload';
+}
+
+function hideUploadBanner() {
+    document.getElementById('upload-banner').style.display = 'none';
+    document.getElementById('page-subtitle').innerText = `Simulated from ${datePicker.value} — using 30 days of historical data`;
+}
+
+// Check if uploaded forecast is already active in session
+fetch('/api/forecast_source')
+    .then(r => r.json())
+    .then(src => {
+        if (src.source === 'upload') {
+            // Re-show uploaded forecast results
+            fetch('/api/alerts?crop=rice')
+                .then(r => r.json())
+                .then(alertData => {
+                    const temps = alertData.alerts.map(a => a.temperature_max);
+                    const precips = alertData.alerts.map(a => a.precipitation);
+                    const dates = alertData.alerts.map(a => a.date);
+                    renderForecastCharts({ dates, temperature: temps, precipitation: precips });
+                    showUploadBanner(src.input_date_range);
+                });
+        } else {
+            loadForecast(INITIAL_DATE);
+        }
+    });
+
+function loadForecast(dateStr) {
+    document.getElementById('nav-dashboard').href = `/?date=${dateStr}`;
+    document.getElementById('nav-alerts').href = `/alerts?date=${dateStr}`;
+    hideUploadBanner();
+
+    fetch(`/api/forecast?date=${dateStr}`)
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) { alert(data.error); return; }
+            renderForecastCharts(data);
+        });
+}
+
+document.getElementById('run-simulation').addEventListener('click', () => {
+    const d = datePicker.value;
+    window.history.replaceState({}, '', `/?date=${d}`);
+    loadForecast(d);
+});
+
+// CSV Upload
+document.getElementById('upload-btn').addEventListener('click', () => {
+    const fileInput = document.getElementById('csv-upload');
+    const statusEl = document.getElementById('upload-status');
+    if (!fileInput.files.length) {
+        statusEl.innerText = 'Please select a CSV file first.';
+        return;
+    }
+    const formData = new FormData();
+    formData.append('file', fileInput.files[0]);
+    statusEl.innerText = 'Processing...';
+
+    fetch('/api/upload_forecast', { method: 'POST', body: formData })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                statusEl.innerText = 'FLASE ' + data.error;
+                return;
+            }
+            statusEl.innerText = `TRUE Forecast generated from ${data.rows_used} days of uploaded data.`;
+            renderForecastCharts(data);
+            showUploadBanner(data.input_date_range);
+        })
+        .catch(() => { statusEl.innerText = 'FLASE Upload failed. Please try again.'; });
+});
+
+// Clear upload
+document.getElementById('clear-upload-btn').addEventListener('click', () => {
+    fetch('/api/clear_upload', { method: 'POST' })
+        .then(() => {
+            hideUploadBanner();
+            document.getElementById('upload-status').innerText = '';
+            document.getElementById('csv-upload').value = '';
+            loadForecast(datePicker.value);
+        });
+});
+
+// Humidity and wind (always from historical data)
+fetch('/api/history').then(r => r.json()).then(data => {
+    const i = data.humidity.length - 1;
+    document.getElementById('current-humidity').innerText = data.humidity[i] + '%';
+    document.getElementById('current-wind').innerText = data.wind_speed[i] + ' km/h';
+});
+
+// Model metrics
+fetch('/api/metrics').then(r => r.json()).then(data => {
+    document.getElementById('model-mape').innerText = data.LSTM.temperature_avg.MAPE + '%';
+    const tbody = document.querySelector('#metrics-table tbody');
+    tbody.innerHTML = '';
+    const rows = [
+        ['ARIMA', data.ARIMA.RMSE, data.ARIMA.MAE, data.ARIMA.MAPE + '%'],
+        ['Random Forest', data["Random Forest"].RMSE, data["Random Forest"].MAE, data["Random Forest"].MAPE + '%'],
+        ['LSTM (Avg Temp)', data.LSTM.temperature_avg.RMSE, data.LSTM.temperature_avg.MAE, data.LSTM.temperature_avg.MAPE + '%'],
+        ['LSTM (Max Temp)', data.LSTM.temperature_max.RMSE, data.LSTM.temperature_max.MAE, data.LSTM.temperature_max.MAPE + '%'],
+        ['LSTM (Min Temp)', data.LSTM.temperature_min.RMSE, data.LSTM.temperature_min.MAE, data.LSTM.temperature_min.MAPE + '%'],
+        ['LSTM (Precipitation)', data.LSTM.precipitation.RMSE, data.LSTM.precipitation.MAE, data.LSTM.precipitation.MAPE + '%'],
+    ];
+    rows.forEach(([model, rmse, mae, mape]) => {
+        const isMain = model === 'LSTM (Avg Temp)';
+        tbody.innerHTML += `<tr${isMain ? ' style="background:#f4f9f4;"' : ''}>
+            <td${isMain ? ' style="font-weight:500;color:#1e3a1e;"' : ''}>${model}</td>
+            <td${isMain ? ' style="color:#1e6a1e;font-weight:500;"' : ''}>${rmse}</td>
+            <td${isMain ? ' style="color:#1e6a1e;font-weight:500;"' : ''}>${mae}</td>
+            <td${isMain ? ' style="color:#1e6a1e;font-weight:500;"' : ''}>${mape}</td>
+        </tr>`;
+    });
+});
+</script>
+{% endblock %}

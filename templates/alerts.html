@@ -1,0 +1,183 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h2>Weather Risk Alerts</h2>
+<p class="page-subtitle" id="alerts-subtitle">7-day crop risk advisory based on forecast data</p>
+
+<!-- Source banner -->
+<div id="upload-source-banner" style="display:none;" class="card mb-3">
+    <div class="card-body" style="padding:10px 16px;">
+        <span style="font-size:12px;color:#1e3a1e;">
+            📂 <strong>Showing alerts based on uploaded CSV forecast</strong> — input range: <span id="alerts-date-range">--</span>
+        </span>
+    </div>
+</div>
+
+<!-- Crop selector -->
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="row align-items-center">
+            <div class="col-auto">
+                <label class="form-label mb-0">Select Crop Type:</label>
+            </div>
+            <div class="col-auto">
+                <select id="crop-select" class="form-select">
+                    {% for key, crop in crops.items() %}
+                    <option value="{{ key }}">{{ crop.label }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="col-auto">
+                <span class="text-muted small">Thresholds adjust automatically based on crop sensitivity to heat and rainfall.</span>
+            </div>
+        </div>
+        <p class="text-muted small mt-2 mb-0" id="date-note"></p>
+    </div>
+</div>
+
+<!-- Today / Tomorrow cards -->
+<div class="row mb-3">
+    <div class="col-md-6">
+        <div class="card alert-card" id="card-today">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">TODAY'S FORECAST</h6>
+                <h4 id="today-date">--</h4>
+                <div class="d-flex justify-content-between mt-3">
+                    <div>
+                        <span class="text-muted">Max / Min Temp</span>
+                        <h3 id="today-temp" class="value-normal">--</h3>
+                    </div>
+                    <div>
+                        <span class="text-muted">Precipitation</span>
+                        <h3 id="today-precip" class="value-normal">--</h3>
+                    </div>
+                </div>
+                <div class="advisory-box mt-3" id="today-advisory">--</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-6">
+        <div class="card alert-card" id="card-tomorrow">
+            <div class="card-body">
+                <h6 class="card-subtitle text-muted mb-2">TOMORROW'S FORECAST</h6>
+                <h4 id="tomorrow-date">--</h4>
+                <div class="d-flex justify-content-between mt-3">
+                    <div>
+                        <span class="text-muted">Max / Min Temp</span>
+                        <h3 id="tomorrow-temp" class="value-normal">--</h3>
+                    </div>
+                    <div>
+                        <span class="text-muted">Precipitation</span>
+                        <h3 id="tomorrow-precip" class="value-normal">--</h3>
+                    </div>
+                </div>
+                <div class="advisory-box mt-3" id="tomorrow-advisory">--</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 7-Day table -->
+<div class="card">
+    <div class="card-body">
+        <h5 class="card-title mb-3">7-Day Outlook for <span id="crop-label-table">--</span></h5>
+        <p class="text-muted small mb-3">
+            Thresholds: Max Temp > <span id="threshold-heat">--</span>°C &nbsp;|&nbsp;
+            Min Temp &lt; <span id="threshold-cold">--</span>°C &nbsp;|&nbsp;
+            Precipitation > <span id="threshold-rain">--</span>mm
+        </p>
+        <table class="table table-bordered align-middle">
+            <thead class="table-light">
+                <tr>
+                    <th>Date</th>
+                    <th>Max Temp (°C)</th>
+                    <th>Min Temp (°C)</th>
+                    <th>Precipitation (mm)</th>
+                    <th>Status</th>
+                    <th>Agricultural Advisory</th>
+                </tr>
+            </thead>
+            <tbody id="alerts-table-body"></tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const selectedDate = urlParams.get('date') || '';
+const sourceParam = urlParams.get('source') || '';
+
+// Check forecast source from session
+fetch('/api/forecast_source')
+    .then(r => r.json())
+    .then(src => {
+        if (src.source === 'upload') {
+            document.getElementById('upload-source-banner').style.display = 'block';
+            document.getElementById('alerts-date-range').innerText = src.input_date_range;
+            document.getElementById('alerts-subtitle').innerText = 'Crop risk advisory based on uploaded CSV forecast';
+        } else if (selectedDate) {
+            document.getElementById('date-note').innerText = `Forecast from simulated date: ${selectedDate}`;
+        }
+    });
+
+function loadAlerts(crop) {
+    const dateParam = selectedDate ? `&date=${selectedDate}` : '';
+    fetch(`/api/alerts?crop=${crop}${dateParam}`)
+        .then(res => res.json())
+        .then(data => {
+            const alerts = data.alerts;
+            document.getElementById('threshold-heat').innerText = data.thresholds.heat_max;
+            document.getElementById('threshold-cold').innerText = data.thresholds.cold_min;
+            document.getElementById('threshold-rain').innerText = data.thresholds.rain;
+            document.getElementById('crop-label-table').innerText = data.crop_label;
+
+            fillCard('today', alerts[0]);
+            fillCard('tomorrow', alerts[1]);
+
+            const tbody = document.getElementById('alerts-table-body');
+            tbody.innerHTML = '';
+            alerts.forEach(day => {
+                const maxClass = day.temperature_max_abnormal ? 'value-danger' : 'value-normal';
+                const minClass = day.temperature_min_abnormal ? 'value-danger' : 'value-normal';
+                const precipClass = day.precipitation_abnormal ? 'value-danger' : 'value-normal';
+                tbody.innerHTML += `
+                    <tr>
+                        <td>${day.date}</td>
+                        <td class="${maxClass}">${day.temperature_max}°C</td>
+                        <td class="${minClass}">${day.temperature_min}°C</td>
+                        <td class="${precipClass}">${day.precipitation}mm</td>
+                        <td>${statusBadge(day.status)}</td>
+                        <td>${day.advisory}</td>
+                    </tr>`;
+            });
+        });
+}
+
+function fillCard(prefix, day) {
+    document.getElementById(`${prefix}-date`).innerText = day.date;
+    document.getElementById(`${prefix}-temp`).innerText = day.temperature_max + '° / ' + day.temperature_min + '°C';
+    document.getElementById(`${prefix}-precip`).innerText = day.precipitation + 'mm';
+    const tempAbnormal = day.temperature_max_abnormal || day.temperature_min_abnormal;
+    document.getElementById(`${prefix}-temp`).className = tempAbnormal ? 'value-danger' : 'value-normal';
+    document.getElementById(`${prefix}-precip`).className = day.precipitation_abnormal ? 'value-danger' : 'value-normal';
+    const advisoryBox = document.getElementById(`${prefix}-advisory`);
+    advisoryBox.innerText = day.advisory;
+    advisoryBox.className = 'advisory-box mt-3 advisory-' + day.status;
+    document.getElementById(`card-${prefix}`).className = 'card alert-card border-' + day.status;
+}
+
+function statusBadge(status) {
+    const map = {
+        normal:  '<span class="badge bg-success">Normal</span>',
+        warning: '<span class="badge bg-warning text-dark">Warning</span>',
+        alert:   '<span class="badge bg-danger">Alert</span>'
+    };
+    return map[status];
+}
+
+document.getElementById('crop-select').addEventListener('change', e => loadAlerts(e.target.value));
+loadAlerts('rice');
+</script>
+{% endblock %}
