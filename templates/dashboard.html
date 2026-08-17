@@ -42,6 +42,22 @@
     </div>
 </div>
 
+<!-- Auto-fetch live weather data -->
+<div class="card mb-3">
+    <div class="card-body">
+        <h6 class="card-title mb-1">🌐 Forecast from Latest Real Weather Data</h6>
+        <p class="text-muted small mb-3">Automatically pulls the most recent 30 days of real observed daily weather (not forecast data) from Open-Meteo, averaged across stations across Malaysia, and runs it through the model.</p>
+        <div class="row align-items-center g-2">
+            <div class="col-auto">
+                <button id="auto-forecast-btn" class="btn btn-success btn-sm">Fetch Latest Data & Forecast</button>
+            </div>
+            <div class="col-auto">
+                <span id="auto-forecast-status" class="text-muted small"></span>
+            </div>
+        </div>
+    </div>
+</div>
+
 <!-- Metric cards -->
 <div class="row mb-3">
     <div class="col-md-3">
@@ -153,11 +169,17 @@ function renderForecastCharts(data) {
     }], { ...plotLayout, yaxis: { ...plotLayout.yaxis, title: { text: 'mm', font: { size: 11 } } } });
 }
 
-function showUploadBanner(dateRange) {
+function showUploadBanner(dateRange, source) {
+    const label = source === 'live'
+        ? 'Showing forecast from live weather data (auto-fetched)'
+        : 'Showing forecast from uploaded CSV';
     document.getElementById('upload-banner').style.display = 'block';
     document.getElementById('banner-date-range').innerText = dateRange;
-    document.getElementById('page-subtitle').innerText = 'Showing forecast based on uploaded CSV data';
-    document.getElementById('nav-alerts').href = '/alerts?source=upload';
+    document.querySelector('#upload-banner strong').innerText = label;
+    document.getElementById('page-subtitle').innerText = source === 'live'
+        ? 'Showing forecast based on the latest real observed weather data'
+        : 'Showing forecast based on uploaded CSV data';
+    document.getElementById('nav-alerts').href = `/alerts?source=${source}`;
 }
 
 function hideUploadBanner() {
@@ -165,12 +187,11 @@ function hideUploadBanner() {
     document.getElementById('page-subtitle').innerText = `Simulated from ${datePicker.value} — using 30 days of historical data`;
 }
 
-// Check if uploaded forecast is already active in session
+// Check if uploaded/live forecast is already active in session
 fetch('/api/forecast_source')
     .then(r => r.json())
     .then(src => {
-        if (src.source === 'upload') {
-            // Re-show uploaded forecast results
+        if (src.source === 'upload' || src.source === 'live') {
             fetch('/api/alerts?crop=rice')
                 .then(r => r.json())
                 .then(alertData => {
@@ -178,7 +199,7 @@ fetch('/api/forecast_source')
                     const precips = alertData.alerts.map(a => a.precipitation);
                     const dates = alertData.alerts.map(a => a.date);
                     renderForecastCharts({ dates, temperature: temps, precipitation: precips });
-                    showUploadBanner(src.input_date_range);
+                    showUploadBanner(src.input_date_range, src.source);
                 });
         } else {
             loadForecast(INITIAL_DATE);
@@ -225,9 +246,28 @@ document.getElementById('upload-btn').addEventListener('click', () => {
             }
             statusEl.innerText = `TRUE Forecast generated from ${data.rows_used} days of uploaded data.`;
             renderForecastCharts(data);
-            showUploadBanner(data.input_date_range);
+            showUploadBanner(data.input_date_range, 'upload');
         })
         .catch(() => { statusEl.innerText = 'FLASE Upload failed. Please try again.'; });
+});
+
+// Auto-fetch latest real weather data and forecast
+document.getElementById('auto-forecast-btn').addEventListener('click', () => {
+    const statusEl = document.getElementById('auto-forecast-status');
+    statusEl.innerText = 'Fetching latest data...';
+
+    fetch('/api/auto_forecast', { method: 'POST' })
+        .then(res => res.json())
+        .then(data => {
+            if (data.error) {
+                statusEl.innerText = 'FLASE ' + data.error;
+                return;
+            }
+            statusEl.innerText = `TRUE Forecast generated from ${data.rows_used} days of live data (${data.stations_used.length} stations).`;
+            renderForecastCharts(data);
+            showUploadBanner(data.input_date_range, 'live');
+        })
+        .catch(() => { statusEl.innerText = 'FLASE Could not fetch live data. Please try again.'; });
 });
 
 // Clear upload
